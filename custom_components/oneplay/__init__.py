@@ -104,12 +104,14 @@ class OneplayCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         aktivni = self.tv_v_oneplay()
-        if not aktivni and self.data:
-            # TV není v Oneplay — API se neptáme, jen shodíme „hraje“
+        if not aktivni:
+            # TV není v Oneplay — API se neptáme, jen shodíme „hraje“. Platí i pro
+            # první refresh při startu HA: přihlášení přes websocket trvalo ~11 s
+            # a brzdilo start (2026-12-07). Přepnutí TV na Oneplay spustí dotaz.
             self._pozice = {}
             self._vybrany = None
             self._posledni = {}
-            return {**self.data, "hraje": False, "tv_v_oneplay": False}
+            return {**(self.data or {}), "hraje": False, "tv_v_oneplay": False}
         try:
             tiles = await self.api.continue_watching()
             devices = await self.api.devices_checked()
